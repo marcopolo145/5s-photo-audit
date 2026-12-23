@@ -8,3 +8,4 @@ apps-script/Secret.gs
 .env.script_secret
 .clasp.json
 .setup.json
+.e2e.js

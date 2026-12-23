@@ -1,12 +1,11 @@
 /**
  * 5S Photo Audit: Google Sheet + Drive backend.
  * Deploy as a Web app: Execute as = Me, Who has access = Anyone.
- * Then set Script property SECRET (Project settings > Script properties).
- * The Supabase function calls this with the secret; nobody else can use it.
+ * The page signs people in and calls App.gs. The tools below need the private secret and are for maintenance only.
  */
 // The Sheet and Folder are created once by the 'setup' tool and remembered in Script properties.
 function cfg_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
-var HEADERS = ['Date','Who','For Whom','Area Name','1S Score','2S Score','3S Score','4S Score','Overall Score','Report Link'];
+var HEADERS = ['Date','Who','For Whom','Area Name','1S Score','2S Score','3S Score','4S Score','Overall Score','Report Link','Doc No','Department','Submitted By'];
 
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -20,6 +19,7 @@ function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     var b = JSON.parse(e.postData.contents);
+    if (b.action) return appPost_(b);
     var secret = (typeof SECRET !== 'undefined' && SECRET) || PropertiesService.getScriptProperties().getProperty('SECRET');
     if (!secret || b.secret !== secret) return out_({ ok: false, error: 'forbidden' });
     var a = b.args || {};
@@ -27,6 +27,11 @@ function doPost(e) {
     var r;
     switch (b.tool) {
       case 'setup':         r = setup_(); break;
+      case 'clean_tests':   r = cleanTests_(); break;
+      case 'seed_users':    r = seedUsers_(a); break;
+      case 'next_doc':      r = nextDoc_(a); break;
+      case 'submit':        r = submit_(a); break;
+      case 'fix_dates':     r = fixDates_(a); break;
       case 'get_values':    r = getValues_(a); break;
       case 'update_values': r = updateValues_(a); break;
       case 'append_values': r = appendValues_(a); break;
@@ -96,4 +101,76 @@ function setup_() {
     sheetId: sid, sheetUrl: SpreadsheetApp.openById(sid).getUrl(),
     folderId: fid, folderUrl: DriveApp.getFolderById(fid).getUrl()
   };
+}
+
+/** Next unique document number, e.g. MPP/5S/26-27/0001. Counter per financial year; never reused. */
+function nextDoc_(a) {
+  var ss = ss_(a);
+  var fy = String(a.fy || '');
+  if (!/^\d{2}-\d{2}$/.test(fy)) throw new Error('bad financial year');
+  var pre = String(a.prefix || 'MPP/5S');
+  if (!/^[A-Za-z0-9\/-]{2,24}$/.test(pre)) throw new Error('bad prefix');
+  var p = PropertiesService.getScriptProperties();
+  var key = 'SEQ_' + pre + '_' + fy;
+  var n = Number(p.getProperty(key)) || 0;
+  // also look at the Doc No column so the counter can never fall behind the sheet
+  var sh = ss.getSheetByName('Raw Data');
+  if (sh && sh.getLastRow() > 1) {
+    var vals = sh.getRange(2, 11, sh.getLastRow() - 1, 1).getValues();
+    var head = pre + '/' + fy + '/';
+    for (var i = 0; i < vals.length; i++) {
+      var v = String(vals[i][0]);
+      if (v.indexOf(head) === 0) n = Math.max(n, Number(v.slice(head.length)) || 0);
+    }
+  }
+  n += 1;
+  p.setProperty(key, String(n));
+  return { docNo: pre + '/' + fy + '/' + ('0000' + n).slice(-4), seq: n };
+}
+
+/** One call: save the PDF in the Drive folder and add the row to the Sheet (with the link and Doc No). */
+function submit_(a) {
+  var ss = ss_(a);
+  var sh = ss.getSheetByName('Raw Data');
+  if (!sh) throw new Error('tab Raw Data not found');
+  var link = '', err = '';
+  if (a.pdf) {
+    try {
+      if (a.folderId !== cfg_('FOLDER_ID')) throw new Error('folder not allowed');
+      var blob = Utilities.newBlob(Utilities.base64Decode(a.pdf), 'application/pdf', a.fileName);
+      link = DriveApp.getFolderById(cfg_('FOLDER_ID')).createFile(blob).getUrl();
+    } catch (e) { err = String(e && e.message || e); }
+  }
+  var H = HEADERS, n = H.length;
+  var hdr = sh.getRange(1, 1, 1, n).getValues()[0];
+  if (!hdr.join('')) {
+    sh.getRange(1, 1, 1, n).setValues([H]).setFontWeight('bold');
+  } else {
+    for (var i = 0; i < n; i++) if (!hdr[i]) sh.getRange(1, i + 1).setValue(H[i]).setFontWeight('bold');
+  }
+  var row = (a.row || []).slice();
+  var dm = String(row[0]).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dm) row[0] = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]));
+  row[9] = link;
+  while (row.length < n) row.push('');
+  var r = sh.getLastRow() + 1;
+  sh.getRange(r, 1, 1, n).setValues([row]);
+  sh.getRange(2, 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('dd-mmm-yy');
+  return { link: link, err: err, row: r };
+}
+
+/** One-off: turn text dates (2026-11-20) in column A into real dates shown as dd-mmm-yy. */
+function fixDates_(a) {
+  var sh = ss_(a).getSheetByName('Raw Data');
+  var last = sh.getLastRow(), changed = 0;
+  if (last > 1) {
+    var rng = sh.getRange(2, 1, last - 1, 1), vals = rng.getValues();
+    for (var i = 0; i < vals.length; i++) {
+      var m = String(vals[i][0]).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) { vals[i][0] = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])); changed++; }
+    }
+    rng.setValues(vals);
+  }
+  sh.getRange(2, 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('dd-mmm-yy');
+  return { converted: changed };
 }

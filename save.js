@@ -53,7 +53,8 @@
     } catch (x) {
       var c = x && x.code, t;
       if (c === "forbidden") t = "This account is not allowed.";
-      else if (c === "no_doc_no" || c === "tool_error") t = "Google did not confirm the save: " + esc(((x.message || "") + "").slice(0, 160)) + ". Check the Sheet before saving again.";
+      else if (c === "signed_out" || c === "busy" || c === "no_answer") t = esc(x.message) + (c === "no_answer" ? " Check the Sheet before saving again." : "");
+      else if (c === "no_doc_no" || c === "server") t = "Google did not confirm the save: " + esc(((x.message || "") + "").slice(0, 160)) + ". Check the Sheet before saving again.";
       else if (c === "pdf_failed") t = "The PDF could not be made.";
       else if (c === "pdf_too_large") t = "The PDF is too large to save.";
       else t = "The save did not finish (" + esc(c || (x && x.message) || "error") + ").";
