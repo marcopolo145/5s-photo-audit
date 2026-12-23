@@ -1,4 +1,4 @@
-/* Account window: who is signed in, My Team (team leads add their own people), change password, sign out. */
+/* Account window: who is signed in, My Team (team leads add their own people), sign out. */
 (function () {
   function g(i) { return document.getElementById(i); }
   function easyPw() { return "MPPL@" + (1000 + Math.floor(Math.random() * 9000)); }
@@ -20,15 +20,11 @@
           '<div class="fld"><label>Role</label><select id="tr"><option>Member</option><option>Team lead</option></select></div>' : "") +
         '<div class="fld"><label>Password</label><input id="tp" autocomplete="off" value="' + easyPw() + '"></div>' +
         '<button type="button" id="ta" style="width:100%;margin-top:14px">Add person</button><p id="tm" class="note"></p>' : "") +
-      '<h3>Change password</h3><div class="fld"><label>Current password</label><input id="po" type="password" autocomplete="current-password"></div>' +
-      '<div class="fld"><label>New password</label><input id="pn" type="text" autocomplete="new-password"></div>' +
-      '<button type="button" class="o" id="ps" style="width:100%;margin-top:14px">Save password</button><p id="pm" class="note"></p>' +
       '<button type="button" class="o" id="mo" style="width:100%;margin-top:14px">Sign out</button></div>';
     document.body.appendChild(box);
     box.onclick = function (e) { if (e.target === box) close(); };
     g("mx").onclick = close;
     g("mo").onclick = function () { close(); S5.signOut(); };
-    g("ps").onclick = savePw;
     if (u.canAdd) { g("ta").onclick = add; g("tl").onclick = act; load(); }
   }
   async function load() {
@@ -70,15 +66,6 @@
       if (a === "reset") { await S5.api("team_reset", { email: em, password: pw }); showShare(name, em, pw); say("tm", ""); b.disabled = false; }
       else { await S5.api("team_active", { email: em, active: a === "on" }); say("tm", ""); load(); }
     } catch (x) { say("tm", x.message, true); b.disabled = false; }
-  }
-  async function savePw() {
-    g("ps").disabled = true; say("pm", "Saving\u2026");
-    try {
-      var r = await S5.api("password", { old: g("po").value, password: g("pn").value.trim() });
-      S5.newToken(r.token);
-      if (g("po")) { g("po").value = g("pn").value = ""; say("pm", "Password changed."); }
-    } catch (e) { say("pm", e.message, true); }
-    if (g("ps")) g("ps").disabled = false;
   }
   g("acct").onclick = open;
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
