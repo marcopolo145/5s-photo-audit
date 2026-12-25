@@ -86,6 +86,9 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--ac);font-weight:600;f
 .act button{min-height:54px;font-size:16px}.act #bk{flex:0 0 32%}.act #nx,.act #go{flex:1}.act #nw{flex:1}
 @media(max-width:560px){.act #msg{display:block}.act #msg:empty{display:none}.act button{width:auto}}
 .subh{font-size:17px;margin:26px 0 4px;padding-top:18px;border-top:1px solid var(--bd)}
+/* phones: each action is a small card, so the text gets the full width */
+@media(max-width:600px){#at,#at tbody{display:block}#at tr:first-child{display:none}#at tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--bd)}
+#at td{border:0;padding:0}#at td:nth-child(1):after{content:"."}#at td:nth-child(2){font-weight:700}#at td:nth-child(3){order:2;flex:1 1 100%;font-size:15px;line-height:1.45}#at td:nth-child(6):before{content:"People: "}}
 .pg{display:none}.pg.cur{display:block}
 .act .in{justify-content:space-between}.act #msg{flex:1;text-align:center}
 .act button{min-width:110px}
@@ -146,7 +149,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--ac);font-weight:600;f
 <div class="c"><h2>Your Score</h2><p class="s">Each S is out of 1. Total is out of 4.</p><div class="sc" id="scores"></div><p id="sum" style="margin-top:14px"></p><p class="note" id="evid"></p></div>
 <div class="c"><h2>What to do</h2><div class="ov" style="margin-top:10px"><table id="at"></table></div><p id="tt" style="margin-top:10px;font-weight:700"></p><p class="note">Time is an estimate for one person.</p></div>
 <div class="c"><h2>Saved</h2><p class="s">The row is added to the Google Sheet and the PDF to the 5S Folder, automatically.</p><button id="pdf">Download PDF</button> <button id="xls" class="o hid">Try saving again</button> <span id="dm" class="note"></span>
-<p class="note" style="margin-top:12px">Scores are the auditor’s ratings. Review safety points with care.</p></div>
+<p class="note" style="margin-top:12px">Scores are given by AI from your photos. Review safety points with care.</p></div>
 <div class="c"><h2>How we scored</h2><div id="why" style="margin-top:10px"></div></div>
 <div class="c"><h2>All points</h2><p class="s">Each point is out of 10.</p><div class="ov"><table id="ft"></table></div></div>
 <div class="c"><h2>Photo notes</h2><div id="pq" style="margin-top:8px"></div></div>
