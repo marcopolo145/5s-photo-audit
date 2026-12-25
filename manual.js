@@ -229,8 +229,8 @@
     if (!busy && !shown) return;
     var t = g("dm").textContent || "", bad = !!g("dm").querySelector(".err");
     if (bad) bar("bad", t);
-    else if (/Saved to the Google Sheet/.test(t)) { bar("ok", "\u2713 Submitted. " + g("dm").innerHTML); if (!celebrated) { celebrated = true; setTimeout(confetti, 150); } }
-    else bar("", "Saving to the Google Sheet and the 5S Folder\u2026 please keep this page open. " + (window.__docNo ? "Document No: " + esc(window.__docNo) + "." : ""));
+    else if (/Saved to the Google Sheet/.test(t)) { var no = g("dm").querySelector("b"); bar("ok", "\u2713 Submitted. " + (no ? no.outerHTML : "")); if (!celebrated) { celebrated = true; setTimeout(confetti, 150); } }
+    else bar("", "Saving\u2026 keep this page open.");
   }
   function early() {
     if (busy && resShown() && !shown) {
